@@ -1,0 +1,14 @@
+# Python environment (rebuilt from uv.lock, never committed)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Quarto build files (docs/ holds the published report, so it is NOT ignored)
+.quarto/
+*_files/
+
+# Operating system and editor files
+.DS_Store
+.Rhistory
+.ipynb_checkpoints/
