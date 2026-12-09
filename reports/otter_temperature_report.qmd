@@ -1,0 +1,43 @@
+---
+title: "Otters in a Warming World: How Rising Temperatures Change Otter Populations"
+author: "Sky (Kehan) Sheng"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+execute:
+  echo: false
+  warning: false
+jupyter: python3
+---
+
+## Summary
+
+*To be written once the analysis is done.*
+
+## Introduction
+
+Otters are sensitive to changes in water temperature, which affect their
+prey and habitat. In this project we ask: **how do rising temperatures
+change otter populations?**
+
+## Methods
+
+### Data
+
+*Describe the otter population and temperature data sources here.*
+
+### Analysis
+
+*Describe how the data are cleaned, joined and modelled.*
+
+## Results
+
+*Figures from `results/figures/` and tables from `results/tables/` go here.*
+
+## Discussion
+
+*What the results mean, their limitations, and next steps.*
+
+## References
