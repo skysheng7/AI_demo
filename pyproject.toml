@@ -19,3 +19,8 @@ dependencies = [
 
 [tool.uv]
 add-bounds = "exact"
+
+[tool.pytest.ini_options]
+# lets the tests import the functions with `from src... import ...`
+pythonpath = ["."]
+testpaths = ["tests"]
