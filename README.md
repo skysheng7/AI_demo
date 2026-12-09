@@ -1,6 +1,6 @@
 # Otters in a Warming World: How Rising Temperatures Change Otter Populations
 
-**Authors:** Sky (Kehan) Sheng
+**Authors:** Claude Opus 5.5
 
 ## Summary
 

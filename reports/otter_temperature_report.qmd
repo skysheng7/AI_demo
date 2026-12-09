@@ -1,6 +1,6 @@
 ---
 title: "Otters in a Warming World: Does Ocean Temperature Change Sea Otter Population Growth?"
-author: "Sky (Kehan) Sheng"
+author: "Claude Opus 5.5"
 date: today
 format:
   html:
