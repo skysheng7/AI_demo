@@ -1,43 +1,161 @@
 ---
-title: "Otters in a Warming World: How Rising Temperatures Change Otter Populations"
+title: "Otters in a Warming World: Does Ocean Temperature Change Sea Otter Population Growth?"
 author: "Sky (Kehan) Sheng"
 date: today
 format:
   html:
     embed-resources: true
     toc: true
+    number-sections: true
 execute:
   echo: false
   warning: false
+bibliography: references.bib
 jupyter: python3
 ---
 
+```{python}
+#| label: setup
+import pandas as pd
+from IPython.display import Markdown
+
+population = pd.read_csv("../data/processed/otter_population.csv")
+temperature = pd.read_csv("../data/processed/annual_temperature.csv")
+analysis = pd.read_csv("../data/processed/analysis_data.csv")
+coefficients = pd.read_csv("../results/tables/model_coefficients.csv")
+fit = pd.read_csv("../results/tables/model_fit.csv")
+
+slope = coefficients.set_index("term").loc["temperature_c"]
+n_years = int(fit["n"].iloc[0])
+r_squared = fit["r_squared"].iloc[0]
+
+first = population.iloc[0]
+last = population.iloc[-1]
+
+# long-term warming at Pacific Grove: linear trend in °C per decade
+import numpy as np
+trend_per_decade = np.polyfit(temperature["year"], temperature["mean_temp_c"], 1)[0] * 10
+
+def fmt_p(p):
+    return "< 0.001" if p < 0.001 else f"= {p:.2f}"
+```
+
 ## Summary
 
-*To be written once the analysis is done.*
+We asked whether warmer ocean temperatures change how fast the California
+sea otter population grows. We joined the USGS annual census of California
+sea otters (1985–2014) with daily sea surface temperatures measured at
+Pacific Grove, in the middle of the otters' range. The water at Pacific Grove
+has warmed by about `{python} f"{trend_per_decade:.2f}"` °C per decade since
+1919. Over the census years, however, we found no clear link between the
+previous year's mean temperature and the population's growth rate: the
+estimated effect was `{python} f"{slope['estimate']:+.3f}"` per °C (95% CI
+`{python} f"{slope['ci_lower']:.3f}"` to `{python} f"{slope['ci_upper']:.3f}"`,
+p `{python} fmt_p(slope['p_value'])`), and temperature explained only
+`{python} f"{r_squared:.0%}"` of the year-to-year variation in growth.
 
 ## Introduction
 
-Otters are sensitive to changes in water temperature, which affect their
-prey and habitat. In this project we ask: **how do rising temperatures
-change otter populations?**
+The southern sea otter (*Enhydra lutris nereis*) lives along the central
+California coast and is listed as threatened under the U.S. Endangered
+Species Act. Sea otters eat sea urchins and other invertebrates, and so
+help keep kelp forests healthy. Ocean temperature can affect otters
+indirectly, by changing their prey and the kelp forests they live in.
+
+In this project we ask: **is the yearly growth of the California sea otter
+population related to the ocean temperature in the year before?**
 
 ## Methods
 
 ### Data
 
-*Describe the otter population and temperature data sources here.*
+- **Sea otters.** The USGS Annual California Sea Otter Census
+  [@tinker2018] gives, for each year from 1985 to 2014 (no census in 2011),
+  a smoothed density of otters per km² in each of the coastal
+  habitat polygons (1,400 to 2,300, depending on the year). We estimated each year's population by multiplying
+  each polygon's density by its area and adding them up.
+- **Temperature.** The Scripps Shore Stations Program [@carter2022] has
+  measured the sea surface temperature at Pacific Grove, California, by hand
+  almost every day since 1919. We kept only readings marked as good data,
+  and averaged them by year. Years with fewer than 250 good readings were
+  left out, because their mean could be biased towards one season; this
+  removes 2009–2011, when the station had a gap.
 
 ### Analysis
 
-*Describe how the data are cleaned, joined and modelled.*
+For each census year *t* that follows a census year, we calculated the
+growth rate $r_t = \ln(N_t / N_{t-1})$, where $N$ is the estimated
+population. A growth rate of 0.05 means the population grew by about 5%.
+We paired each growth rate with the mean temperature of the year before
+(*t* − 1), because the spring census measures the change over the previous
+twelve months. This left `{python} f"{n_years}"` years. We fitted a simple
+linear regression of growth rate on temperature by ordinary least squares,
+using `statsmodels`. Before the analysis, `pandera` checked the joined data
+for impossible values.
+
+All the code is in the project's GitHub repository, and the whole analysis
+runs with one command (`make all`) inside a Docker container.
 
 ## Results
 
-*Figures from `results/figures/` and tables from `results/tables/` go here.*
+The estimated sea otter population grew from about
+`{python} f"{first['population']:,.0f}"` in `{python} f"{int(first['year'])}"`
+to about `{python} f"{last['population']:,.0f}"` in
+`{python} f"{int(last['year'])}"`, but not steadily: it fell in the late
+1990s and levelled off after 2007 (@fig-population).
+
+![Estimated number of California sea otters in each census year.](../results/figures/population_over_time.png){#fig-population}
+
+The water at Pacific Grove has warmed over the last century, by about
+`{python} f"{trend_per_decade:.2f}"` °C per decade (@fig-temperature). Within
+the census period, the yearly means mostly vary from year to year, with warm
+years such as 1992–1993 and 2001.
+
+![Yearly mean sea surface temperature at Pacific Grove, California, 1919–2020.](../results/figures/temperature_over_time.png){#fig-temperature}
+
+The population grew in most years, whatever the temperature had been the
+year before (@fig-growth). The fitted line rises slightly, but the points
+are widely scattered around it.
+
+![Sea otter population growth rate against the mean sea surface temperature of the year before. Each point is one census year.](../results/figures/growth_vs_temperature.png){#fig-growth}
+
+@tbl-coefficients shows the fitted model. The slope's 95% confidence interval
+includes 0, so these data give no evidence that the previous year's
+temperature changes the growth rate (n = `{python} f"{n_years}"`,
+R² = `{python} f"{r_squared:.2f}"`).
+
+```{python}
+#| label: tbl-coefficients
+#| tbl-cap: "Linear regression of population growth rate on the previous year's mean sea surface temperature (°C)."
+table = coefficients.rename(columns={
+    "term": "Term", "estimate": "Estimate", "std_error": "Std. error",
+    "ci_lower": "95% CI lower", "ci_upper": "95% CI upper", "p_value": "p-value",
+})
+table["Term"] = table["Term"].replace({"temperature_c": "Temperature (°C)"})
+table.style.format(precision=3).hide(axis="index")
+```
 
 ## Discussion
 
-*What the results mean, their limitations, and next steps.*
+Over 1985–2014, the year-to-year growth of the California sea otter
+population was not clearly related to the previous year's ocean temperature
+at Pacific Grove. This doesn't show that temperature doesn't matter:
+
+- **Short record.** With `{python} f"{n_years}"` years, only a fairly
+  strong effect could be detected. The confidence interval is wide and
+  includes small effects in either direction.
+- **One station.** Pacific Grove's temperature stands in for the whole
+  coast the otters live on, and a yearly mean hides heat waves and seasons.
+- **Other causes.** Food supply, disease, shark bites and how crowded the
+  population already is all affect growth, and may hide or mimic an effect
+  of temperature. A model that includes them, for example the previous
+  year's population size, would be a natural next step.
+- **Lag.** We assumed the temperature of the year before matters most.
+  Temperature might act more slowly, through kelp and prey, over several years.
+- **Observational data.** Even a clear association would not show that
+  temperature *causes* the change.
 
 ## References
+
+::: {#refs}
+:::
